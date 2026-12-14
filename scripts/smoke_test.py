@@ -1,10 +1,19 @@
 """Prueba integral rapida de autenticacion, autorizacion y pedidos."""
 
+import argparse
+import os
+
 from demo_acid import ApiClient, login, require
 
 
 def main() -> int:
-    client = ApiClient("http://localhost:8081")
+    parser = argparse.ArgumentParser(description="Prueba integral de DistribuStock")
+    parser.add_argument(
+        "--base-url",
+        default=os.getenv("API_BASE_URL", "http://localhost:8081"),
+    )
+    args = parser.parse_args()
+    client = ApiClient(args.base_url)
 
     status, health = client.request("GET", "/health")
     require(status == 200 and health["status"] == "ok", "La API no esta disponible.")

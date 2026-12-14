@@ -51,7 +51,7 @@ DistribuStock centraliza el catalogo, controla las existencias y confirma cada p
 - Python 3.12 o superior solamente si se ejecutan los scripts desde el equipo anfitrion. Los scripts de demostracion usan biblioteca estandar.
 - Git para publicar el repositorio.
 
-Los puertos externos pueden cambiarse en `.env`. Se eligieron valores alternativos para no interferir con otras practicas que ya esten ejecutandose en los puertos habituales.
+Los puertos externos pueden cambiarse en `.env`. Se eligieron valores alternativos para no interferir con otras practicas que ya esten ejecutandose en los puertos habituales. Si se cambia `API_PORT`, los scripts deben ejecutarse con `--base-url http://localhost:NUEVO_PUERTO` y debe actualizarse la variable `base_url` de la coleccion Postman.
 
 ## 5. Arquitectura
 
@@ -172,7 +172,7 @@ docker compose logs -f api
 | Administrador | `admin@distribu.local` | `Admin1234!` |
 | Cliente | `cliente@distribu.local` | `Cliente1234!` |
 
-Grafana usa por defecto `admin` / `admin`. Estas credenciales son exclusivamente locales y deben cambiarse fuera del entorno academico.
+Grafana exige iniciar sesion con `admin` / `admin`; el acceso anonimo esta deshabilitado. Estas credenciales son exclusivamente locales y deben cambiarse fuera del entorno academico. Los puertos publicados se limitan a `127.0.0.1` para evitar exposicion en redes compartidas.
 
 ### 8.5. Detener, reiniciar y limpiar
 
@@ -236,6 +236,14 @@ postman/DistribuStock.postman_collection.json
 ```
 
 Ejecutar las carpetas en orden. La coleccion guarda tokens, producto y pedido en variables, y contiene pruebas para 401, 403, 404, 422, rollback y confirmacion exitosa.
+
+Validacion automatizada opcional con Newman, si se tiene Node.js:
+
+```bash
+npx --yes newman run postman/DistribuStock.postman_collection.json --env-var base_url=http://localhost:8081
+```
+
+Resultado validado: 14 solicitudes y 14 aserciones aprobadas.
 
 ## 11. Explicacion de SOLID en el codigo
 
@@ -307,12 +315,14 @@ Esperar a que la API vuelva a aparecer como `healthy`. El volumen `postgres_data
 Demostracion con Swagger:
 
 1. Abrir `http://localhost:8081/docs`.
-2. Ejecutar `POST /api/v1/auth/login` con las credenciales del cliente.
-3. Copiar `access_token`.
-4. Pulsar `Authorize` e ingresar `Bearer TOKEN`.
+2. Pulsar `Authorize`.
+3. En el formulario OAuth2, ingresar como `username` el correo `cliente@distribu.local` y como `password` la contrasena `Cliente1234!`. Dejar vacios los campos de cliente.
+4. Swagger solicita el token a `/api/v1/auth/token` y lo envia como Bearer en las siguientes peticiones; no hay que pegar manualmente `Bearer TOKEN`.
 5. Ejecutar `GET /api/v1/auth/me` y comprobar el acceso.
 6. Intentar `POST /api/v1/products` como cliente y comprobar HTTP 403.
-7. Repetir sin token y comprobar HTTP 401.
+7. Pulsar `Authorize` y luego `Logout`; repetir una operacion protegida sin token y comprobar HTTP 401.
+
+El endpoint `POST /api/v1/auth/login` tambien permite obtener un token en formato JSON para Postman o clientes externos.
 
 Las contrasenas se almacenan con bcrypt. Los JWT incluyen sujeto, correo, rol y expiracion.
 
@@ -339,6 +349,7 @@ Todas las respuestas de error tienen esta estructura:
 | 409 | `INSUFFICIENT_STOCK` | No hay existencias suficientes. |
 | 409 | `CONFLICT` | Estado u operacion incompatible. |
 | 422 | `VALIDATION_ERROR` | El cuerpo no cumple el contrato Pydantic. |
+| 422 | `AMOUNT_LIMIT_EXCEEDED` | El total excede la precision monetaria de la base de datos. |
 | 500 | `SIMULATED_FAILURE` | Fallo academico para demostrar rollback. |
 | 500 | `INTERNAL_ERROR` | Error inesperado, sin exponer detalles internos al cliente. |
 
@@ -355,22 +366,24 @@ docker compose logs -f api
 En Grafana, abrir `Explore`, seleccionar Loki y usar:
 
 ```logql
-{service_name="distribu-stock-api"} | json
+{service_name="distribu-stock-api"}
 ```
 
-Solo errores:
+Solo errores, filtrando los metadatos estructurados de OTLP:
 
 ```logql
-{service_name="distribu-stock-api"} | json | level="ERROR"
+{service_name="distribu-stock-api"} | severity_text="ERROR"
 ```
+
+Los logs por stdout conservan el formato JSON completo. En Loki, el cuerpo contiene el mensaje y el contexto se consulta como metadatos estructurados.
 
 ### Metricas
 
 En `Explore`, seleccionar Prometheus. Indicadores disponibles:
 
 ```promql
-sum(increase(orders_confirmed_total[15m]))
-sum(increase(orders_failed_total[15m]))
+sum(orders_confirmed_total)
+sum(orders_failed_total)
 sum(rate(http_requests_total[5m]))
 ```
 
@@ -384,7 +397,7 @@ Para correlacionar un error:
 
 1. Ejecutar la confirmacion con `simulate_failure=true`.
 2. Copiar el `trace_id` de la respuesta.
-3. Buscar ese identificador en Tempo o filtrar los logs por `trace_id`.
+3. Buscar ese identificador en Tempo o filtrar los logs con `{service_name="distribu-stock-api"} | trace_id="TRACE_ID"`.
 
 El dashboard `DistribuStock - Observabilidad` se aprovisiona automaticamente al abrir Grafana.
 
@@ -405,7 +418,9 @@ La diferencia principal es que ahora la informacion se persiste, las operaciones
 - Cambiar `JWT_SECRET_KEY` y las contrasenas antes de cualquier despliegue externo.
 - Desactivar `DEMO_MODE` fuera del entorno academico para impedir fallos simulados.
 - El pago es una simulacion y no procesa tarjetas reales.
-- El emulador y los valores de demostracion no constituyen una configuracion de produccion.
+- Los valores de demostracion no constituyen una configuracion de produccion.
+- Con `APP_ENV=production`, la aplicacion rechaza arrancar si detecta la clave JWT academica, la contrasena academica de PostgreSQL, `DEMO_MODE=true` o `SEED_DEMO_DATA=true`.
+- El esquema se crea con `create_all()` y no incluye migraciones. Si se modifica el modelo en el entorno academico, ejecutar `docker compose down -v` antes de volver a levantarlo para recrear el volumen.
 
 ## 18. Checklist de la exposicion
 

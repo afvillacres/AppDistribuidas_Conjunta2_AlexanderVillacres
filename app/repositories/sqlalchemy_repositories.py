@@ -31,8 +31,15 @@ class SqlAlchemyProductRepository(ProductRepository):
         """Bloquea la fila hasta el commit para evitar sobreventa concurrente."""
 
         statement = (
-            select(Product).where(Product.id == product_id).with_for_update()
+            select(Product)
+            .where(Product.id == product_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
+        # populate_existing es esencial: si el producto ya estaba en el mapa de
+        # identidad, se reemplazan sus atributos con la version leida despues
+        # de obtener el bloqueo. Sin esto, una transaccion concurrente podria
+        # decidir con un stock obsoleto.
         return self.session.scalar(statement)
 
     def list(self, active_only: bool = True) -> list[Product]:

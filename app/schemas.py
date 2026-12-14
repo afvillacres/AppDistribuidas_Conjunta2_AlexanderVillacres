@@ -8,7 +8,11 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+# Limite exacto para una columna Numeric(12, 2): 10 enteros y 2 decimales.
+MAX_MONEY_AMOUNT = Decimal("9999999999.99")
 
 
 class Token(BaseModel):
@@ -35,13 +39,20 @@ class UserRead(BaseModel):
 class ProductCreate(BaseModel):
     sku: str = Field(min_length=3, max_length=40, examples=["SKU-100"])
     name: str = Field(min_length=3, max_length=160, examples=["Arroz premium 1 kg"])
-    price: Decimal = Field(gt=0, max_digits=12, decimal_places=2, examples=[2.50])
+    price: Decimal = Field(
+        gt=0,
+        le=MAX_MONEY_AMOUNT,
+        max_digits=12,
+        decimal_places=2,
+        examples=[2.50],
+    )
     stock: int = Field(ge=0, le=1_000_000, examples=[20])
 
 
 class StockAdjustment(BaseModel):
     quantity: int = Field(gt=0, le=1_000_000, examples=[10])
-    reason: str = Field(default="REPOSICION", min_length=3, max_length=80)
+    # El limite coincide con StockMovement.movement_type en models.py.
+    reason: str = Field(default="REPOSICION", min_length=3, max_length=30)
 
 
 class ProductRead(BaseModel):
@@ -62,6 +73,21 @@ class OrderItemCreate(BaseModel):
 
 class OrderCreate(BaseModel):
     items: list[OrderItemCreate] = Field(min_length=1, max_length=100)
+
+    @model_validator(mode="after")
+    def validate_aggregated_quantities(self) -> "OrderCreate":
+        """Evita eludir el limite de cantidad repitiendo un producto."""
+
+        quantities: dict[int, int] = {}
+        for item in self.items:
+            quantities[item.product_id] = (
+                quantities.get(item.product_id, 0) + item.quantity
+            )
+            if quantities[item.product_id] > 10_000:
+                raise ValueError(
+                    "La cantidad acumulada por producto no puede superar 10000."
+                )
+        return self
 
 
 class OrderItemRead(BaseModel):

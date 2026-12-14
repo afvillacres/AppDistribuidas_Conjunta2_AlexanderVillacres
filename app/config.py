@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -32,6 +33,30 @@ class Settings(BaseSettings):
         case_sensitive=False,
         extra="ignore",
     )
+
+    @model_validator(mode="after")
+    def validate_production_security(self) -> "Settings":
+        """Impide arrancar en produccion con la configuracion academica."""
+
+        if self.app_env.strip().lower() == "production":
+            if (
+                self.jwt_secret_key == "clave_academica_cambiar_en_produccion"
+                or len(self.jwt_secret_key) < 32
+            ):
+                raise ValueError(
+                    "En produccion se requiere una JWT_SECRET_KEY privada "
+                    "de al menos 32 caracteres."
+                )
+            if "distribu_dev_password" in self.database_url:
+                raise ValueError(
+                    "En produccion se requiere una contrasena de base de datos "
+                    "diferente de la credencial academica."
+                )
+            if self.demo_mode:
+                raise ValueError("DEMO_MODE debe ser false en produccion.")
+            if self.seed_demo_data:
+                raise ValueError("SEED_DEMO_DATA debe ser false en produccion.")
+        return self
 
 
 @lru_cache

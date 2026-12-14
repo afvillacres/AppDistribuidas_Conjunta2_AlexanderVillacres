@@ -1,6 +1,6 @@
 {
   "info": {
-    "_postman_id": "8dd43a25-c5b3-4c62-b3ce-distribustock",
+    "_postman_id": "8dd43a25-c5b3-4c62-b3ce-6f2b0f4c9a10",
     "name": "DistribuStock - Examen",
     "description": "Coleccion para demostrar autenticacion, autorizacion, excepciones y operacion transaccional de DistribuStock.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
@@ -323,6 +323,33 @@
                   "pm.test('Pedido recuperado', function () {",
                   "    pm.response.to.have.status(200);",
                   "    pm.expect(pm.response.json()).to.have.property('payment');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancelar pedido y devolver stock",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{customer_token}}", "type": "string" }]
+            },
+            "url": "{{base_url}}/api/v1/orders/{{order_id}}/cancel"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Pedido cancelado y pago reembolsado', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().status).to.eql('CANCELLED');",
+                  "    pm.expect(pm.response.json().payment.status).to.eql('REFUNDED');",
                   "});"
                 ]
               }

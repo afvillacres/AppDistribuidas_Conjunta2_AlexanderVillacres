@@ -53,6 +53,13 @@ class PaymentError(DomainError):
     code = "PAYMENT_REJECTED"
 
 
+class AmountLimitError(DomainError):
+    """Evita que un total exceda la precision de las columnas monetarias."""
+
+    status_code = status.HTTP_422_UNPROCESSABLE_ENTITY
+    code = "AMOUNT_LIMIT_EXCEEDED"
+
+
 class SimulatedFailureError(DomainError):
     """Fallo controlado usado exclusivamente para demostrar atomicidad."""
 

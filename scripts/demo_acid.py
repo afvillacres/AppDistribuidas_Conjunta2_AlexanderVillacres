@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import json
+import os
 import sys
 import urllib.error
 import urllib.request
@@ -229,7 +230,10 @@ def run_demo(base_url: str) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Demostracion ACID de DistribuStock")
-    parser.add_argument("--base-url", default="http://localhost:8081")
+    parser.add_argument(
+        "--base-url",
+        default=os.getenv("API_BASE_URL", "http://localhost:8081"),
+    )
     parser.add_argument("--verify-order", type=int)
     args = parser.parse_args()
 

@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from opentelemetry import metrics, trace
-from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
+from opentelemetry.exporter.otlp.proto.http.log_exporter import OTLPLogExporter
 from opentelemetry.exporter.otlp.proto.http.metric_exporter import OTLPMetricExporter
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 from opentelemetry.instrumentation.logging import LoggingInstrumentor
@@ -31,6 +31,8 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
 from app.config import settings
+
+SERVICE_NAME = "distribu-stock-api"
 
 
 def _signal_endpoint(signal: str) -> str:
@@ -90,18 +92,24 @@ class JsonFormatter(logging.Formatter):
             f"{span_context.trace_id:032x}" if span_context.is_valid else ""
         )
         span_id = f"{span_context.span_id:016x}" if span_context.is_valid else ""
+        record_trace_id = getattr(record, "otelTraceID", "") or ""
+        record_span_id = getattr(record, "otelSpanID", "") or ""
+        if record_trace_id and not record_trace_id.strip("0"):
+            record_trace_id = ""
+        if record_span_id and not record_span_id.strip("0"):
+            record_span_id = ""
 
         payload = {
             "timestamp": datetime.now(timezone.utc)
             .isoformat(timespec="milliseconds")
             .replace("+00:00", "Z"),
             "level": record.levelname,
-            "service": settings.app_name,
+            "service": SERVICE_NAME,
             "environment": settings.app_env,
             "logger": record.name,
             "message": record.getMessage(),
-            "trace_id": trace_id or getattr(record, "otelTraceID", ""),
-            "span_id": span_id or getattr(record, "otelSpanID", ""),
+            "trace_id": trace_id or record_trace_id,
+            "span_id": span_id or record_span_id,
         }
 
         for key, value in record.__dict__.items():
@@ -137,7 +145,7 @@ def init_observability() -> Telemetry:
 
     resource = Resource.create(
         {
-            "service.name": "distribu-stock-api",
+            "service.name": SERVICE_NAME,
             "service.version": "1.0.0",
             "service.namespace": "distribu-stock",
             "service.instance.id": socket.gethostname(),

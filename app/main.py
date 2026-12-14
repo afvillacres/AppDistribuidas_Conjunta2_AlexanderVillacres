@@ -5,15 +5,16 @@ import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from opentelemetry import metrics
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+from sqlalchemy import text
 
 from app.api.auth_routes import router as auth_router
 from app.api.order_routes import router as order_router
 from app.api.product_routes import router as product_router
 from app.config import settings
-from app.database import engine
+from app.database import SessionLocal, engine
 from app.exceptions import register_exception_handlers
 from app.observability import (
     current_trace_id,
@@ -84,9 +85,13 @@ async def request_observability_middleware(request: Request, call_next):
         return response
     finally:
         duration_ms = (time.perf_counter() - started) * 1000
+        route = request.scope.get("route")
+        # Las rutas no encontradas se agrupan para no crear una serie de
+        # Prometheus por cada URL arbitraria solicitada.
+        route_path = getattr(route, "path", "") or "__unmatched__"
         attributes = {
             "http.method": request.method,
-            "http.path": request.url.path,
+            "http.route": route_path,
             "http.status_code": str(status_code),
         }
         http_requests_counter.add(1, attributes)
@@ -105,6 +110,7 @@ async def request_observability_middleware(request: Request, call_next):
                 "event": "http.request",
                 "http_method": request.method,
                 "http_path": request.url.path,
+                "http_route": route_path,
                 "http_status_code": status_code,
                 "duration_ms": round(duration_ms, 2),
                 "trace_id_context": current_trace_id(),
@@ -114,13 +120,31 @@ async def request_observability_middleware(request: Request, call_next):
 
 @app.get("/health", tags=["Sistema"])
 def health():
-    """Endpoint usado por Docker para verificar disponibilidad."""
+    """Comprueba la API y su dependencia critica, PostgreSQL."""
+
+    try:
+        with SessionLocal() as session:
+            session.execute(text("SELECT 1"))
+    except Exception:
+        logger.exception(
+            "Healthcheck sin conexion a PostgreSQL",
+            extra={"event": "health.database_error"},
+        )
+        return JSONResponse(
+            status_code=503,
+            content={
+                "status": "degraded",
+                "service": "distribu-stock-api",
+                "database": "unavailable",
+            },
+        )
 
     return {
         "status": "ok",
         "service": "distribu-stock-api",
         "version": "1.0.0",
         "environment": settings.app_env,
+        "database": "ok",
     }
 
 

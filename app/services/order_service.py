@@ -1,5 +1,9 @@
 """Caso de uso central: creacion, confirmacion y cancelacion de pedidos.
 
+SOLID - S: OrderService tiene una sola responsabilidad, orquestar el ciclo de
+pedidos. La persistencia, la seguridad y el transporte HTTP estan en modulos
+separados.
+
 La confirmacion ejecuta todas sus escrituras dentro de una Unit of Work. Esto
 permite demostrar atomicidad, consistencia y aislamiento sobre PostgreSQL.
 """
@@ -19,6 +23,7 @@ from app.config import settings
 from app.domain.interfaces import UnitOfWork
 from app.domain.payments import PaymentGatewayRegistry, build_payment_registry
 from app.exceptions import (
+    AmountLimitError,
     AuthorizationError,
     ConflictError,
     DomainError,
@@ -28,7 +33,7 @@ from app.exceptions import (
 )
 from app.models import Order, OrderItem, Payment, StockMovement, User
 from app.observability import init_observability
-from app.schemas import ConfirmOrderRequest, OrderCreate
+from app.schemas import MAX_MONEY_AMOUNT, ConfirmOrderRequest, OrderCreate
 
 # El modulo puede importarse de forma aislada en pruebas. La inicializacion es
 # idempotente y garantiza que los instrumentos usen el MeterProvider real.
@@ -108,6 +113,14 @@ class OrderService:
                     )
                 quantity = quantities[product_id]
                 subtotal = product.price * quantity
+                if (
+                    subtotal > MAX_MONEY_AMOUNT
+                    or total + subtotal > MAX_MONEY_AMOUNT
+                ):
+                    raise AmountLimitError(
+                        "El total del pedido supera el maximo monetario "
+                        f"permitido de {MAX_MONEY_AMOUNT}."
+                    )
                 order.items.append(
                     OrderItem(
                         product_id=product.id,
@@ -219,6 +232,14 @@ class OrderService:
                         item.unit_price = product.price
                         item.subtotal = product.price * item.quantity
                         total += item.subtotal
+                        if (
+                            item.subtotal > MAX_MONEY_AMOUNT
+                            or total > MAX_MONEY_AMOUNT
+                        ):
+                            raise AmountLimitError(
+                                "El total del pedido supera el maximo monetario "
+                                f"permitido de {MAX_MONEY_AMOUNT}."
+                            )
                         uow.add_stock_movement(
                             StockMovement(
                                 product_id=product.id,

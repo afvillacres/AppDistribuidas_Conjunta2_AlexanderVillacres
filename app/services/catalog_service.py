@@ -1,4 +1,8 @@
-"""Casos de uso relacionados con catalogo e inventario."""
+"""Casos de uso relacionados con catalogo e inventario.
+
+SOLID - S: CatalogService se limita a las reglas de catalogo y reposicion de
+stock; no maneja autenticacion, serializacion HTTP ni detalles de Grafana.
+"""
 
 import logging
 

@@ -100,7 +100,9 @@ class OrderItem(Base):
     subtotal: Mapped[Decimal] = mapped_column(Numeric(12, 2))
 
     order: Mapped[Order] = relationship(back_populates="items")
-    product: Mapped[Product] = relationship(lazy="joined")
+    # El producto se consulta de forma controlada al confirmar. No se precarga
+    # con el pedido para evitar usar un stock anterior al bloqueo transaccional.
+    product: Mapped[Product] = relationship(lazy="select")
 
 
 class Payment(Base):

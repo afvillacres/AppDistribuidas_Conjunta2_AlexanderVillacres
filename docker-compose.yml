@@ -9,7 +9,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-distribu}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-distribu_dev_password}
     ports:
-      - "${POSTGRES_PORT:-5433}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -26,14 +26,13 @@ services:
     environment:
       GF_SECURITY_ADMIN_USER: ${GF_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GF_ADMIN_PASSWORD:-admin}
-      GF_AUTH_ANONYMOUS_ENABLED: "true"
-      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
       GF_USERS_DEFAULT_THEME: dark
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /otel-lgtm/grafana/conf/provisioning/dashboards/distribu-stock/distribu-stock-dashboard.json
     ports:
-      - "${GRAFANA_PORT:-3002}:3000"
-      - "${OTLP_GRPC_PORT:-14317}:4317"
-      - "${OTLP_HTTP_PORT:-14318}:4318"
+      - "127.0.0.1:${GRAFANA_PORT:-3002}:3000"
+      - "127.0.0.1:${OTLP_GRPC_PORT:-14317}:4317"
+      - "127.0.0.1:${OTLP_HTTP_PORT:-14318}:4318"
     volumes:
       - ./observability/grafana/dashboards-provisioning.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/distribu-stock.yaml:ro
       - ./observability/grafana/dashboards:/otel-lgtm/grafana/conf/provisioning/dashboards/distribu-stock:ro
@@ -52,7 +51,7 @@ services:
     environment:
       APP_ENV: ${APP_ENV:-demo}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://distribu:distribu_dev_password@db:5432/distribu_stock}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-distribu}:${POSTGRES_PASSWORD:-distribu_dev_password}@db:5432/${POSTGRES_DB:-distribu_stock}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-clave_academica_cambiar_en_produccion}
       JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
@@ -61,7 +60,7 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://lgtm:4318}
       OTEL_METRIC_EXPORT_INTERVAL_MS: ${OTEL_METRIC_EXPORT_INTERVAL_MS:-5000}
     ports:
-      - "${API_PORT:-8081}:8000"
+      - "127.0.0.1:${API_PORT:-8081}:8000"
     depends_on:
       db:
         condition: service_healthy
