@@ -1,0 +1,13 @@
+apiVersion: 1
+
+providers:
+  - name: "DistribuStock"
+    orgId: 1
+    folder: "Proyecto de examen"
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    allowUiUpdates: true
+    options:
+      path: /otel-lgtm/grafana/conf/provisioning/dashboards/distribu-stock
+      foldersFromFilesStructure: false
