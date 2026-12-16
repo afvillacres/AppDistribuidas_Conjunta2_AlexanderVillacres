@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Panel web de DistribuStock para catalogo, pedidos e inventario.">
+  <title>DistribuStock</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="false"></div>
+
+  <section id="login-view" class="login-shell hidden">
+    <div class="login-presentation">
+      <div class="brand brand-large">
+        <span class="brand-mark">DS</span>
+        <span>DistribuStock</span>
+      </div>
+      <div class="login-copy">
+        <p class="eyebrow">Gestion comercial</p>
+        <h1>Pedidos e inventario bajo control.</h1>
+        <p>
+          Consulta existencias, prepara pedidos y confirma operaciones con
+          trazabilidad completa.
+        </p>
+      </div>
+      <ul class="feature-list">
+        <li>Disponibilidad de productos en tiempo real</li>
+        <li>Confirmacion transaccional de pedidos</li>
+        <li>Acceso diferenciado por rol</li>
+      </ul>
+    </div>
+
+    <div class="login-panel">
+      <form id="login-form" class="login-form">
+        <p class="eyebrow">Bienvenido</p>
+        <h2>Iniciar sesion</h2>
+        <p class="muted">Ingresa con una cuenta academica para continuar.</p>
+
+        <label for="login-email">Correo</label>
+        <input id="login-email" name="email" type="email" autocomplete="username" required>
+
+        <label for="login-password">Contrasena</label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" required minlength="8">
+
+        <button id="login-button" class="button button-primary button-full" type="submit">
+          Ingresar
+        </button>
+        <p id="login-error" class="form-error" role="alert"></p>
+
+        <div class="demo-access">
+          <p>Accesos de demostracion</p>
+          <div class="demo-actions">
+            <button type="button" class="button button-secondary" data-demo-user="cliente">
+              Cliente
+            </button>
+            <button type="button" class="button button-secondary" data-demo-user="admin">
+              Administrador
+            </button>
+          </div>
+        </div>
+        <a class="docs-link" href="/docs" target="_blank" rel="noreferrer">
+          Abrir documentacion de la API
+        </a>
+      </form>
+    </div>
+  </section>
+
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">DS</span>
+        <span>DistribuStock</span>
+      </div>
+      <p class="sidebar-caption">Panel operativo</p>
+      <nav class="navigation" aria-label="Navegacion principal">
+        <button class="nav-item active" type="button" data-view="catalog">
+          <span class="nav-indicator"></span>
+          Catalogo y pedidos
+        </button>
+        <button class="nav-item" type="button" data-view="orders">
+          <span class="nav-indicator"></span>
+          Mis pedidos
+        </button>
+        <button id="admin-nav" class="nav-item hidden" type="button" data-view="admin">
+          <span class="nav-indicator"></span>
+          Administracion
+        </button>
+      </nav>
+      <div class="sidebar-user">
+        <div id="user-avatar" class="user-avatar">US</div>
+        <div class="user-summary">
+          <strong id="user-name">Usuario</strong>
+          <span id="user-role">CLIENTE</span>
+        </div>
+        <button id="logout-button" class="logout-button" type="button" title="Cerrar sesion">
+          Salir
+        </button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <p id="view-eyebrow" class="eyebrow">Operacion</p>
+          <h1 id="view-title">Catalogo y pedidos</h1>
+          <p id="view-subtitle" class="muted">Selecciona productos para preparar un pedido.</p>
+        </div>
+        <div class="topbar-actions">
+          <span id="api-status" class="status-pill status-neutral">Comprobando API</span>
+          <a class="button button-ghost" href="/docs" target="_blank" rel="noreferrer">API</a>
+        </div>
+      </header>
+
+      <section id="view-catalog" class="view">
+        <div class="stats-grid">
+          <article class="stat-card">
+            <span>Productos activos</span>
+            <strong id="stat-products">0</strong>
+          </article>
+          <article class="stat-card">
+            <span>Unidades disponibles</span>
+            <strong id="stat-stock">0</strong>
+          </article>
+          <article class="stat-card">
+            <span>Articulos en el pedido</span>
+            <strong id="stat-cart">0</strong>
+          </article>
+        </div>
+
+        <div class="catalog-layout">
+          <section class="panel catalog-panel">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Inventario</p>
+                <h2>Productos disponibles</h2>
+              </div>
+              <label class="search-field">
+                <span>Buscar</span>
+                <input id="product-search" type="search" placeholder="Nombre o SKU">
+              </label>
+            </div>
+            <div id="product-grid" class="product-grid"></div>
+            <p id="empty-products" class="empty-state hidden">No hay productos para mostrar.</p>
+          </section>
+
+          <aside class="panel cart-panel">
+            <p class="eyebrow">Operacion</p>
+            <h2>Pedido actual</h2>
+            <div id="cart-items" class="cart-items"></div>
+            <div class="cart-summary">
+              <span>Total estimado</span>
+              <strong id="cart-total">$0.00</strong>
+            </div>
+            <button id="create-order-button" class="button button-primary button-full" type="button" disabled>
+              Crear pedido
+            </button>
+            <p class="helper-text">El stock se descuenta al confirmar el pedido.</p>
+          </aside>
+        </div>
+      </section>
+
+      <section id="view-orders" class="view hidden">
+        <div class="section-heading orders-heading">
+          <div>
+            <p class="eyebrow">Seguimiento</p>
+            <h2>Historial de pedidos</h2>
+          </div>
+          <button id="refresh-orders-button" class="button button-secondary" type="button">
+            Actualizar
+          </button>
+        </div>
+        <div id="orders-list" class="orders-list"></div>
+        <p id="empty-orders" class="empty-state hidden">Todavia no hay pedidos registrados.</p>
+      </section>
+
+      <section id="view-admin" class="view hidden">
+        <div class="admin-grid">
+          <section class="panel">
+            <p class="eyebrow">Catalogo</p>
+            <h2>Nuevo producto</h2>
+            <form id="product-form" class="form-grid">
+              <label>
+                SKU
+                <input name="sku" required minlength="3" maxlength="40" placeholder="SKU-100">
+              </label>
+              <label>
+                Nombre
+                <input name="name" required minlength="3" maxlength="160" placeholder="Producto de distribuidora">
+              </label>
+              <label>
+                Precio
+                <input name="price" type="number" min="0.01" max="9999999999.99" step="0.01" required>
+              </label>
+              <label>
+                Stock inicial
+                <input name="stock" type="number" min="0" max="1000000" step="1" required>
+              </label>
+              <button class="button button-primary" type="submit">Crear producto</button>
+            </form>
+          </section>
+
+          <section class="panel">
+            <p class="eyebrow">Inventario</p>
+            <h2>Reponer existencias</h2>
+            <form id="stock-form" class="form-grid">
+              <label>
+                Producto
+                <select id="stock-product" name="product_id" required></select>
+              </label>
+              <label>
+                Cantidad
+                <input name="quantity" type="number" min="1" max="1000000" step="1" required>
+              </label>
+              <label>
+                Motivo
+                <input name="reason" required minlength="3" maxlength="30" value="REPOSICION">
+              </label>
+              <button class="button button-primary" type="submit">Registrar entrada</button>
+            </form>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

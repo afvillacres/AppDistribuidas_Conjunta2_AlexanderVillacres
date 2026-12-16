@@ -1,8 +1,8 @@
 # DistribuStock
 
-Sistema backend para la gestion de pedidos, inventario y pagos simulados de una pequena distribuidora. El proyecto reutiliza y mejora los ejercicios de la asignatura: tienda distribuida, observabilidad con Grafana LGTM, autenticacion con roles, validacion con Pydantic y escenarios ACID con SQLite.
+Sistema web para la gestion de pedidos, inventario y pagos simulados de una pequena distribuidora. Incluye un frontend operativo y una API backend; el proyecto reutiliza y mejora los ejercicios de la asignatura: tienda distribuida, observabilidad con Grafana LGTM, autenticacion con roles, validacion con Pydantic y escenarios ACID con SQLite.
 
-La aplicacion se demuestra con Swagger UI o Postman. No requiere frontend, tal como permite el enunciado del examen.
+La aplicacion puede demostrarse desde la interfaz web, Swagger UI o Postman. El frontend se sirve desde el mismo contenedor de FastAPI y no necesita Node.js ni un proceso adicional.
 
 ## 1. Problema y propuesta de negocio
 
@@ -25,6 +25,7 @@ DistribuStock centraliza el catalogo, controla las existencias y confirma cada p
 | RF-09 | Permitir que cada cliente consulte sus pedidos y que el administrador consulte todos. |
 | RF-10 | Registrar logs, metricas y trazas de las operaciones. |
 | RF-11 | Exponer escenarios reproducibles para demostrar ACID y excepciones. |
+| RF-12 | Ofrecer una interfaz web para autenticarse, consultar catalogo, preparar pedidos, confirmarlos o cancelarlos y administrar inventario. |
 
 ## 3. Requerimientos tecnicos del examen
 
@@ -40,6 +41,7 @@ DistribuStock centraliza el catalogo, controla las existencias y confirma cada p
 | Metricas | Contadores e histogramas de pedidos y solicitudes HTTP en Prometheus. |
 | Trazas | OpenTelemetry para FastAPI y SQLAlchemy; spans de negocio y SQL en Tempo. |
 | Autenticacion | JWT firmado, contrasenas bcrypt, endpoints protegidos y roles. |
+| Interfaz web | SPA HTML, CSS y JavaScript servida por FastAPI, consumiendo la misma API. |
 | Contenedores | Dockerfile, Docker Compose, healthchecks y volumenes. |
 | Entrega reproducible | Variables de ejemplo, datos semilla, pruebas, scripts y este README. |
 
@@ -58,10 +60,10 @@ Los puertos externos pueden cambiarse en `.env`. Se eligieron valores alternativ
 Se utiliza un monolito modular. Los modulos mantienen responsabilidades separadas, pero la operacion transaccional se ejecuta en una sola base de datos. Esto permite demostrar ACID sin introducir la complejidad de una transaccion distribuida.
 
 ```text
-Cliente HTTP / Swagger / Postman
+Navegador web / Swagger / Postman
               |
               v
-       FastAPI - API modular
+       FastAPI - Frontend estatico + API modular
        |       |        |
      Auth    Catalog   Orders
        |       |        |
@@ -80,6 +82,7 @@ La separacion logica permite evolucionar a servicios independientes si fuera nec
 
 - Python 3.12
 - FastAPI y Uvicorn
+- HTML5, CSS3 y JavaScript para la interfaz web
 - Pydantic y Pydantic Settings
 - SQLAlchemy 2.x
 - PostgreSQL 16
@@ -98,9 +101,11 @@ distribu-stock/
 |   |-- domain/              # Interfaces y estrategias de pago
 |   |-- repositories/        # Repositorios SQLAlchemy y Unit of Work
 |   |-- services/            # Casos de uso
+|   |-- static/              # HTML, CSS y JavaScript del frontend
 |   |-- config.py            # Configuracion por entorno
 |   |-- database.py          # Motor y sesiones
 |   |-- exceptions.py        # Excepciones y respuestas de error
+|   |-- frontend.py          # Entrega de la interfaz y recursos estaticos
 |   |-- models.py            # Entidades y restricciones
 |   |-- observability.py     # Logs, metricas y trazas
 |   |-- schemas.py           # Contratos Pydantic
@@ -158,6 +163,7 @@ docker compose logs -f api
 
 | Recurso | URL |
 |---|---|
+| Interfaz web | http://localhost:8081/ |
 | API | http://localhost:8081 |
 | Swagger UI | http://localhost:8081/docs |
 | OpenAPI JSON | http://localhost:8081/openapi.json |
@@ -174,7 +180,24 @@ docker compose logs -f api
 
 Grafana exige iniciar sesion con `admin` / `admin`; el acceso anonimo esta deshabilitado. Estas credenciales son exclusivamente locales y deben cambiarse fuera del entorno academico. Los puertos publicados se limitan a `127.0.0.1` para evitar exposicion en redes compartidas.
 
-### 8.5. Detener, reiniciar y limpiar
+### 8.5. Uso de la interfaz web
+
+1. Abrir `http://localhost:8081/`.
+2. Pulsar uno de los accesos de demostracion para completar las credenciales.
+3. Iniciar sesion como cliente para consultar productos, agregarlos al pedido, crear pedidos, confirmarlos o cancelarlos.
+4. Iniciar sesion como administrador para acceder ademas al panel de creacion de productos y reposicion de stock.
+
+El frontend guarda el token y el carrito en `sessionStorage`, por lo que se eliminan al cerrar la pestana. La API vuelve a validar cada operacion y no confia en los totales calculados por el navegador.
+
+Vistas principales:
+
+![Inicio de sesion](docs/screenshots/frontend-login.png)
+
+![Catalogo y pedido](docs/screenshots/frontend-catalogo.png)
+
+![Administracion](docs/screenshots/frontend-admin.png)
+
+### 8.6. Detener, reiniciar y limpiar
 
 ```bash
 # Detener conservando los datos
@@ -429,6 +452,7 @@ La diferencia principal es que ahora la informacion se persiste, las operaciones
 | Mostrar configuracion Docker | `Dockerfile` y `docker-compose.yml`. |
 | Levantar el sistema en vivo | `docker compose up --build -d` y `docker compose ps`. |
 | Mostrar requisitos funcionales | Seccion 2 y endpoints de la seccion 9. |
+| Demostracion funcional web | Interfaz en `/`: login, catalogo, carrito, confirmacion y administracion. |
 | Autenticacion exitosa | Login de administrador o cliente. |
 | Acceso valido protegido | `GET /api/v1/auth/me` con token. |
 | Rechazo sin autenticacion | HTTP 401 en Postman o Swagger. |

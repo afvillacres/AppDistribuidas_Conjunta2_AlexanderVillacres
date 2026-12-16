@@ -16,6 +16,7 @@ from app.api.product_routes import router as product_router
 from app.config import settings
 from app.database import SessionLocal, engine
 from app.exceptions import register_exception_handlers
+from app.frontend import configure_frontend
 from app.observability import (
     current_trace_id,
     init_observability,
@@ -63,6 +64,7 @@ app = FastAPI(
 )
 
 register_exception_handlers(app)
+configure_frontend(app)
 FastAPIInstrumentor.instrument_app(
     app,
     excluded_urls="health,docs,openapi.json",
@@ -74,7 +76,10 @@ instrument_database(engine)
 async def request_observability_middleware(request: Request, call_next):
     """Registra latencia, estado y trace_id de cada solicitud."""
 
-    if request.url.path in {"/health", "/docs", "/openapi.json"}:
+    if (
+        request.url.path in {"/", "/health", "/docs", "/openapi.json"}
+        or request.url.path.startswith("/assets/")
+    ):
         return await call_next(request)
 
     started = time.perf_counter()
