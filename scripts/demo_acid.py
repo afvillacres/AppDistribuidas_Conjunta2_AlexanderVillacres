@@ -20,6 +20,20 @@ import urllib.request
 import uuid
 
 
+PRODUCT_NAMES = [
+    "Arroz Súper 1 kg",
+    "Azúcar Valdez 1 kg",
+    "Aceite La Favorita 1 L",
+    "Atún Real 170 g",
+    "Galletas Oreo 118 g",
+    "Gaseosa Coca-Cola 1.5 L",
+    "Harina de Trigo 1 kg",
+    "Café Molido 250 g",
+    "Leche Entera 1 L",
+    "Fideos 400 g",
+]
+
+
 class ApiClient:
     """Cliente HTTP minimo para que el script sea facil de ejecutar."""
 
@@ -72,12 +86,13 @@ def create_product(
     client: ApiClient, admin_token: str, stock: int, price: float = 5.0
 ) -> dict:
     suffix = uuid.uuid4().hex[:8].upper()
+    product_name = PRODUCT_NAMES[int(suffix, 16) % len(PRODUCT_NAMES)]
     status, payload = client.request(
         "POST",
         "/api/v1/products",
         {
             "sku": f"ACID-{suffix}",
-            "name": f"Producto ACID {suffix}",
+            "name": product_name,
             "price": price,
             "stock": stock,
         },

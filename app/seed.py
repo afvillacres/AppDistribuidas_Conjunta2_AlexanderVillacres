@@ -58,10 +58,10 @@ def seed_database() -> None:
                 )
 
         demo_products = [
-            ("SKU-ARROZ", "Arroz premium 1 kg", Decimal("2.50"), 25),
-            ("SKU-ACEITE", "Aceite vegetal 1 litro", Decimal("3.80"), 3),
-            ("SKU-AZUCAR", "Azucar blanca 1 kg", Decimal("1.90"), 40),
-            ("SKU-ULTIMO", "Producto de demostracion concurrente", Decimal("5.00"), 1),
+            ("SKU-ARROZ", "Arroz Súper 1 kg", Decimal("2.50"), 25),
+            ("SKU-ACEITE", "Aceite La Favorita 1 L", Decimal("3.80"), 3),
+            ("SKU-AZUCAR", "Azúcar Valdez 1 kg", Decimal("1.90"), 40),
+            ("SKU-ULTIMO", "Galletas Oreo 118 g", Decimal("5.00"), 1),
         ]
         for sku, name, price, stock in demo_products:
             exists = session.query(Product).filter(Product.sku == sku).first()
@@ -69,6 +69,10 @@ def seed_database() -> None:
                 session.add(
                     Product(sku=sku, name=name, price=price, stock=stock)
                 )
+            else:
+                # Actualiza el catalogo de demostracion sin reiniciar stock ni
+                # alterar pedidos historicos que ya referencian el producto.
+                exists.name = name
 
         session.commit()
         logger.info(

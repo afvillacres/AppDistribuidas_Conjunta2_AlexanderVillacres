@@ -157,7 +157,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"sku\": \"POSTMAN-{{$timestamp}}\",\n  \"name\": \"Producto de demostracion Postman\",\n  \"price\": 6.50,\n  \"stock\": 5\n}"
+              "raw": "{\n  \"sku\": \"POSTMAN-{{$timestamp}}\",\n  \"name\": \"Gaseosa Coca-Cola 1.5 L\",\n  \"price\": 6.50,\n  \"stock\": 5\n}"
             },
             "url": "{{base_url}}/api/v1/products"
           },

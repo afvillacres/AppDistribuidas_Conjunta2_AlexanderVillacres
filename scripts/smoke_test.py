@@ -41,7 +41,7 @@ def main() -> int:
         "/api/v1/products",
         {
             "sku": "SMOKE-001",
-            "name": "Producto de prueba integral",
+            "name": "Harina de Trigo 1 kg",
             "price": 4.25,
             "stock": 8,
         },
