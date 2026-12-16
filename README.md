@@ -49,7 +49,7 @@ DistribuStock centraliza el catalogo, controla las existencias y confirma cada p
 
 - Docker Desktop 4.x o superior con Docker Compose v2.
 - 4 GB de RAM disponibles para PostgreSQL, la API y Grafana LGTM.
-- Puertos libres en el equipo anfitrion: `8081`, `5433`, `3002`, `14317` y `14318`.
+- Puertos libres en el equipo anfitrion: `8081`, `15432`, `3002`, `14317` y `14318`.
 - Python 3.12 o superior solamente si se ejecutan los scripts desde el equipo anfitrion. Los scripts de demostracion usan biblioteca estandar.
 - Git para publicar el repositorio.
 

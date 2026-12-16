@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     database_url: str = (
-        "postgresql+psycopg://distribu:distribu_dev_password@localhost:5433/distribu_stock"
+        "postgresql+psycopg://distribu:distribu_dev_password@localhost:15432/distribu_stock"
     )
 
     jwt_secret_key: str = "clave_academica_cambiar_en_produccion"
